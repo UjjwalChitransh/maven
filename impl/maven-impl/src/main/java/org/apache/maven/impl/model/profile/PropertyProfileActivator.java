@@ -74,10 +74,11 @@ public class PropertyProfileActivator implements ProfileActivator {
             sysValue = context.getModelPackaging();
         }
         if (sysValue == null) {
-            sysValue = context.getModelProperty(name);
-        }
-        if (sysValue == null) {
             sysValue = context.getSystemProperty(name);
+        }
+        // Check model properties last (for cascading profile activation)
+        if (sysValue == null) {
+            sysValue = context.getModelProperty(name);
         }
 
         String propValue = property.getValue();
