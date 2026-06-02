@@ -329,6 +329,19 @@ public class DefaultProfileActivationContext implements ProfileActivationContext
     @Override
     public String getModelProperty(String key) {
         if (record != null) {
+            return record.usedModelProperties.computeIfAbsent(key, k -> model.getProperties().get(k));
+        } else {
+            return model.getProperties().get(key);
+        }
+    }
+
+    /**
+     * Gets a model property INCLUDING cascaded profile properties.
+     * This should ONLY be used for profile activation to enable cascading.
+     * Regular property lookups should use getModelProperty() which excludes cascaded properties.
+     */
+    public String getModelPropertyForActivation(String key) {
+        if (record != null) {
             return record.usedModelProperties.computeIfAbsent(key, k -> {
                 // Check cascaded profile properties first, then model properties
                 String value = cascadedProfileProperties.get(k);
