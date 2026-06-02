@@ -170,6 +170,7 @@ public class DefaultProfileActivationContext implements ProfileActivationContext
     private List<String> inactiveProfileIds = Collections.emptyList();
     private Map<String, String> systemProperties = Collections.emptyMap();
     private Map<String, String> userProperties = Collections.emptyMap();
+    private Map<String, String> cascadedProfileProperties = Collections.emptyMap();
     private Model model;
     final Record record;
 
@@ -328,10 +329,15 @@ public class DefaultProfileActivationContext implements ProfileActivationContext
     @Override
     public String getModelProperty(String key) {
         if (record != null) {
-            return record.usedModelProperties.computeIfAbsent(
-                    key, k -> model.getProperties().get(k));
+            return record.usedModelProperties.computeIfAbsent(key, k -> {
+                // Check cascaded profile properties first, then model properties
+                String value = cascadedProfileProperties.get(k);
+                return value != null ? value : model.getProperties().get(k);
+            });
         } else {
-            return model.getProperties().get(key);
+            // Check cascaded profile properties first, then model properties
+            String value = cascadedProfileProperties.get(key);
+            return value != null ? value : model.getProperties().get(key);
         }
     }
 
@@ -468,25 +474,20 @@ public class DefaultProfileActivationContext implements ProfileActivationContext
 
     @Override
     public void addProfileProperties(Collection<Profile> activatedProfiles) {
-        // Inject properties from activated profiles into the model
-        // This enables cascading profile activation
-        if (model != null && activatedProfiles != null && !activatedProfiles.isEmpty()) {
-            Map<String, String> modelProperties = new HashMap<>();
-            if (model.getProperties() != null) {
-                modelProperties.putAll(model.getProperties());
-            }
+        // Inject properties from activated profiles for cascading activation
+        // Store them separately instead of mutating the model
+        if (activatedProfiles != null && !activatedProfiles.isEmpty()) {
+            Map<String, String> newCascadedProperties = new HashMap<>(cascadedProfileProperties);
 
             // Add properties from each activated profile
             for (Profile profile : activatedProfiles) {
                 if (profile.getProperties() != null) {
-                    modelProperties.putAll(profile.getProperties());
+                    newCascadedProperties.putAll(profile.getProperties());
                 }
             }
 
-            // Update the model with the new properties if there are changes
-            if (!modelProperties.equals(model.getProperties())) {
-                this.model = model.withProperties(modelProperties);
-            }
+            // Update the cascaded properties map
+            this.cascadedProfileProperties = Collections.unmodifiableMap(newCascadedProperties);
         }
     }
 }
