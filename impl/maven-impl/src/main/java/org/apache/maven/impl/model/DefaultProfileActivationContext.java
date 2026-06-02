@@ -329,7 +329,8 @@ public class DefaultProfileActivationContext implements ProfileActivationContext
     @Override
     public String getModelProperty(String key) {
         if (record != null) {
-            return record.usedModelProperties.computeIfAbsent(key, k -> model.getProperties().get(k));
+            return record.usedModelProperties.computeIfAbsent(
+                    key, k -> model.getProperties().get(k));
         } else {
             return model.getProperties().get(key);
         }
